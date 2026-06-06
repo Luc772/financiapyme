@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinanciaPyme Hub — Simulador de Financiamiento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy: #0B1B3E;
+  --navy-mid: #1A3262;
+  --accent: #0062FF;
+  --accent-light: #E8F0FF;
+  --accent-soft: #DBEAFE;
+  --green: #059669;
+  --green-light: #D1FAE5;
+  --amber: #D97706;
+  --amber-light: #FEF3C7;
+  --gray-50: #F8FAFC;
+  --gray-100: #F1F5F9;
+  --gray-200: #E2E8F0;
+  --gray-300: #CBD5E1;
+  --gray-400: #94A3B8;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-900: #0F172A;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 12px rgba(0,0,0,0.05);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.10), 0 12px 40px rgba(0,0,0,0.07);
+}
+
+html, body { min-height: 100vh; background: var(--gray-50); color: var(--gray-900); font-family: 'DM Sans', sans-serif; }
+
+.sim-wrap { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+
+.sim-header { text-align: center; margin-bottom: 36px; }
+.sim-logo { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.sim-logo-icon { width: 36px; height: 36px; background: var(--navy); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+.sim-logo-icon i { color: white; font-size: 18px; }
+.sim-logo-text { font-size: 17px; font-weight: 600; color: var(--navy); letter-spacing: -0.3px; }
+.sim-logo-sub { font-size: 11px; color: var(--gray-400); font-weight: 400; display: block; line-height: 1.2; }
+.sim-title { font-size: 28px; font-weight: 600; color: var(--navy); letter-spacing: -0.5px; margin-bottom: 8px; }
+.sim-subtitle { font-size: 15px; color: var(--gray-600); font-weight: 400; }
+
+.progress-bar { background: white; border: 1px solid var(--gray-200); border-radius: 50px; padding: 6px 8px; display: flex; gap: 4px; align-items: center; margin-bottom: 28px; box-shadow: var(--shadow); }
+.step-pill { flex: 1; padding: 9px 14px; border-radius: 40px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--gray-400); transition: all 0.25s; }
+.step-pill.active { background: var(--navy); color: white; }
+.step-pill.done { background: var(--green-light); color: var(--green); }
+.step-number { width: 22px; height: 22px; border-radius: 50%; background: var(--gray-100); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; color: var(--gray-400); }
+.step-pill.active .step-number { background: rgba(255,255,255,0.25); color: white; }
+.step-pill.done .step-number { background: var(--green); color: white; }
+
+.panel { background: white; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 32px; box-shadow: var(--shadow); display: none; }
+.panel.active { display: block; animation: fadeUp 0.3s ease; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.panel-title { font-size: 20px; font-weight: 600; color: var(--navy); margin-bottom: 6px; letter-spacing: -0.3px; }
+.panel-sub { font-size: 13px; color: var(--gray-600); margin-bottom: 28px; line-height: 1.6; }
+
+.field-group { margin-bottom: 28px; }
+.field-label { font-size: 11px; font-weight: 700; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; display: block; }
+
+.amount-display { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 18px 22px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+.amount-value { font-size: 30px; font-weight: 600; color: var(--navy); font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+.amount-unit-toggle { display: flex; gap: 5px; }
+.unit-btn { padding: 5px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; border: 1px solid var(--gray-200); background: white; color: var(--gray-600); cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.unit-btn.active { background: var(--navy); color: white; border-color: var(--navy); }
+
+input[type=range] { width: 100%; -webkit-appearance: none; height: 5px; border-radius: 10px; background: var(--gray-200); outline: none; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); cursor: pointer; border: 3px solid white; box-shadow: 0 0 0 1.5px var(--navy); }
+input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--navy); cursor: pointer; border: 3px solid white; }
+.slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--gray-400); margin-top: 8px; }
+
+.plazo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+@media(max-width: 480px) { .plazo-grid { grid-template-columns: repeat(3, 1fr); } }
+.plazo-btn { padding: 11px 0; border-radius: var(--radius-sm); border: 1px solid var(--gray-200); background: white; font-size: 14px; font-weight: 500; color: var(--gray-700); cursor: pointer; transition: all 0.15s; text-align: center; font-family: inherit; }
+.plazo-btn.active { background: var(--navy); color: white; border-color: var(--navy); }
+.plazo-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+.destino-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media(min-width: 520px) { .destino-grid { grid-template-columns: repeat(4, 1fr); } }
+.destino-card { border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 18px 10px; background: white; cursor: pointer; text-align: center; transition: all 0.2s; }
+.destino-card:hover { border-color: var(--accent); }
+.destino-card i { font-size: 26px; color: var(--gray-400); margin-bottom: 8px; display: block; transition: color 0.2s; }
+.destino-card span { font-size: 12px; font-weight: 500; color: var(--gray-600); line-height: 1.3; display: block; }
+.destino-card.active { border-color: var(--accent); background: var(--accent-light); }
+.destino-card.active i { color: var(--accent); }
+.destino-card.active span { color: var(--navy); }
+
+.nav-row { display: flex; justify-content: flex-end; margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--gray-100); }
+.btn-next { padding: 13px 30px; background: var(--navy); color: white; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.15s; font-family: inherit; }
+.btn-next:hover { background: var(--navy-mid); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(11,27,62,0.25); }
+.btn-back { padding: 13px 22px; background: white; color: var(--gray-600); border: 1px solid var(--gray-200); border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.15s; font-family: inherit; margin-right: 10px; }
+.btn-back:hover { background: var(--gray-50); }
+
+.drop-zone { border: 2px dashed var(--gray-300); border-radius: var(--radius); padding: 44px 24px; text-align: center; transition: all 0.2s; cursor: pointer; background: var(--gray-50); }
+.drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
+.drop-zone i.upload-icon { font-size: 44px; color: var(--gray-300); margin-bottom: 14px; display: block; transition: color 0.2s; }
+.drop-zone:hover i.upload-icon, .drop-zone.drag-over i.upload-icon { color: var(--accent); }
+.drop-title { font-size: 16px; font-weight: 600; color: var(--gray-700); margin-bottom: 5px; }
+.drop-sub { font-size: 13px; color: var(--gray-400); }
+.drop-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; padding: 5px 12px; background: white; border: 1px solid var(--gray-200); border-radius: 20px; font-size: 11px; color: var(--gray-600); }
+
+.or-divider { display: flex; align-items: center; gap: 14px; margin: 22px 0; }
+.or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: var(--gray-200); }
+.or-text { font-size: 11px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; }
+
+.manual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.manual-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+@media(max-width: 480px) { .manual-grid, .manual-grid.three { grid-template-columns: 1fr; } }
+
+.input-field { width: 100%; padding: 11px 14px; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); font-size: 14px; color: var(--gray-900); background: white; font-family: inherit; outline: none; transition: border-color 0.15s; }
+.input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,98,255,0.08); }
+.input-label { font-size: 12px; color: var(--gray-600); font-weight: 500; margin-bottom: 6px; display: block; }
+
+.manual-toggle { width: 100%; padding: 12px; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); background: white; font-size: 14px; color: var(--gray-700); font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s; font-weight: 500; }
+.manual-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.manual-form { margin-top: 18px; display: none; }
+.manual-form.show { display: block; animation: fadeUp 0.2s ease; }
+
+.analyzing { display: none; flex-direction: column; align-items: center; justify-content: center; padding: 56px 24px; gap: 20px; }
+.analyzing.active { display: flex; }
+.spinner { width: 44px; height: 44px; border: 3px solid var(--gray-200); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.75s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.analyzing-text { font-size: 15px; color: var(--gray-700); text-align: center; font-weight: 500; }
+.analyzing-steps { font-size: 13px; color: var(--gray-400); }
+
+.results-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; flex-wrap: wrap; gap: 10px; }
+.results-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: var(--green-light); border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--green); }
+.sort-row { display: flex; gap: 6px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+.sort-label { font-size: 11px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+.sort-btn { padding: 5px 12px; border-radius: 7px; font-size: 12px; font-weight: 500; border: 1px solid var(--gray-200); background: white; color: var(--gray-600); cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.sort-btn.active { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+
+.bank-card { background: white; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 10px; display: flex; align-items: center; gap: 16px; transition: all 0.2s; position: relative; }
+.bank-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+.bank-card.top-match { border-left: 3px solid var(--accent); border-color: #C7D7FF; }
+
+.bank-rank { font-size: 12px; font-weight: 700; color: var(--gray-400); width: 18px; text-align: center; flex-shrink: 0; }
+.bank-rank.top3 { color: var(--amber); }
+
+.bank-logo { width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; letter-spacing: -0.3px; }
+
+.bank-info { flex: 1; min-width: 0; }
+.bank-name { font-size: 14px; font-weight: 600; color: var(--navy); letter-spacing: -0.2px; }
+.bank-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.badge { padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.2px; }
+.badge-green { background: var(--green-light); color: #065F46; }
+.badge-amber { background: var(--amber-light); color: #92400E; }
+.badge-blue { background: var(--accent-light); color: #1D4ED8; }
+.badge-gray { background: var(--gray-100); color: var(--gray-600); }
+
+.bank-metrics { display: flex; gap: 22px; align-items: center; }
+@media(max-width: 600px) { .bank-metrics { display: none; } }
+.metric-item { text-align: right; }
+.metric-val { font-size: 14px; font-weight: 600; color: var(--gray-900); font-variant-numeric: tabular-nums; }
+.metric-lbl { font-size: 10px; color: var(--gray-400); font-weight: 500; }
+
+.score-ring { width: 54px; height: 54px; flex-shrink: 0; position: relative; }
+.score-ring svg { width: 54px; height: 54px; }
+.score-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.score-pct { font-size: 13px; font-weight: 700; color: var(--navy); line-height: 1; }
+.score-label { font-size: 8px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+
+.cta-btn { flex-shrink: 0; padding: 10px 18px; background: var(--navy); color: white; border: none; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.15s; font-family: inherit; }
+.cta-btn:hover { background: var(--accent); transform: translateY(-1px); }
+
+.top-banner { background: var(--navy); border-radius: var(--radius-sm); padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 14px; }
+.top-banner i { color: #FFD700; font-size: 22px; flex-shrink: 0; }
+.top-banner-text { font-size: 14px; color: white; font-weight: 600; }
+.top-banner-sub { font-size: 12px; color: rgba(255,255,255,0.55); }
+
+.disclaimer { text-align: center; font-size: 11px; color: var(--gray-400); margin-top: 24px; padding: 0 20px; line-height: 1.7; }
+
+.file-preview { background: var(--green-light); border: 1px solid #A7F3D0; border-radius: var(--radius-sm); padding: 14px 18px; display: none; align-items: center; gap: 12px; margin-top: 14px; }
+.file-preview.show { display: flex; }
+.file-preview i { color: var(--green); font-size: 22px; }
+.file-name { font-size: 14px; font-weight: 600; color: #065F46; }
+.file-size { font-size: 11px; color: var(--green); }
+
+@media(max-width: 480px) {
+  .sim-title { font-size: 22px; }
+  .panel { padding: 20px; }
+  .amount-value { font-size: 22px; }
+  .step-pill span { display: none; }
+  .bank-card { gap: 10px; padding: 14px; }
+  .score-ring { width: 44px; height: 44px; }
+  .score-ring svg { width: 44px; height: 44px; }
+  .cta-btn { padding: 8px 12px; font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<div class="sim-wrap">
+  <div class="sim-header">
+    <div class="sim-logo">
+      <div class="sim-logo-icon"><i class="ti ti-building-bank"></i></div>
+      <div>
+        <span class="sim-logo-text">FinanciaPyme Hub</span>
+        <span class="sim-logo-sub">Plataforma de matching financiero</span>
+      </div>
+    </div>
+    <h1 class="sim-title">¿Cuánto financiamiento necesitas?</h1>
+    <p class="sim-subtitle">Compara las mejores opciones bancarias en Chile para tu empresa</p>
+  </div>
+
+  <div class="progress-bar">
+    <div class="step-pill active" id="pill-1">
+      <div class="step-number">1</div>
+      <span>Tu necesidad</span>
+    </div>
+    <div class="step-pill" id="pill-2">
+      <div class="step-number">2</div>
+      <span>Perfil tributario</span>
+    </div>
+    <div class="step-pill" id="pill-3">
+      <div class="step-number">3</div>
+      <span>Resultados</span>
+    </div>
+  </div>
+
+  <!-- PASO 1 -->
+  <div class="panel active" id="step-1">
+    <p class="panel-title">Define tu necesidad de financiamiento</p>
+    <p class="panel-sub">Personaliza los parámetros y te mostraremos las mejores opciones disponibles para tu empresa.</p>
+
+    <div class="field-group">
+      <label class="field-label">Monto solicitado</label>
+      <div class="amount-display">
+        <span class="amount-value" id="amount-display">$15.000.000</span>
+        <div class="amount-unit-toggle">
+          <button class="unit-btn active" id="btn-clp" onclick="setUnit('clp')">CLP</button>
+          <button class="unit-btn" id="btn-uf" onclick="setUnit('uf')">UF</button>
+        </div>
+      </div>
+      <input type="range" id="amount-slider" min="1" max="100" value="30" step="1" oninput="updateAmount(this.value)">
+      <div class="slider-labels">
+        <span id="slider-min">$5.000.000</span>
+        <span id="slider-max">$500.000.000</span>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Plazo en meses</label>
+      <div class="plazo-grid">
+        <button class="plazo-btn" onclick="setPlazo(this,12)">12m</button>
+        <button class="plazo-btn" onclick="setPlazo(this,24)">24m</button>
+        <button class="plazo-btn active" onclick="setPlazo(this,36)">36m</button>
+        <button class="plazo-btn" onclick="setPlazo(this,48)">48m</button>
+        <button class="plazo-btn" onclick="setPlazo(this,60)">60m</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Destino de los fondos</label>
+      <div class="destino-grid">
+        <div class="destino-card active" onclick="setDestino(this)">
+          <i class="ti ti-building-factory"></i>
+          <span>Capital de trabajo</span>
+        </div>
+        <div class="destino-card" onclick="setDestino(this)">
+          <i class="ti ti-device-laptop"></i>
+          <span>Equipos y tecnología</span>
+        </div>
+        <div class="destino-card" onclick="setDestino(this)">
+          <i class="ti ti-home-cog"></i>
+          <span>Infraestructura</span>
+        </div>
+        <div class="destino-card" onclick="setDestino(this)">
+          <i class="ti ti-users"></i>
+          <span>Contratación de personal</span>
+        </div>
+        <div class="destino-card" onclick="setDestino(this)">
+          <i class="ti ti-truck-delivery"></i>
+          <span>Inventario y logística</span>
+        </div>
+        <div class="destino-card" onclick="setDestino(this)">
+          <i class="ti ti-chart-line"></i>
+          <span>Expansión comercial</span>
+        </div>
+        <div class="destino-card" onclick="setDestino(this)">
+          <i class="ti ti-arrows-exchange"></i>
+          <span>Refinanciamiento</span>
+        </div>
+        <div class="destino-card" onclick="setDestino(this)">
+          <i class="ti ti-dots"></i>
+          <span>Otro propósito</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-next" onclick="goStep(2)">
+        Continuar <i class="ti ti-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- PASO 2 -->
+  <div class="panel" id="step-2">
+    <p class="panel-title">Perfil tributario de tu empresa</p>
+    <p class="panel-sub">Con tu carpeta tributaria del SII obtenemos un match más preciso y condiciones preferenciales.</p>
+
+    <div class="drop-zone" id="drop-zone" onclick="triggerFileInput()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+      <input type="file" id="file-input" accept=".pdf" style="display:none" onchange="handleFile(this)">
+      <i class="ti ti-cloud-upload upload-icon"></i>
+      <p class="drop-title">Arrastra tu Carpeta Tributaria aquí</p>
+      <p class="drop-sub">O haz clic para seleccionar el archivo PDF desde tu dispositivo</p>
+      <div class="drop-badge">
+        <i class="ti ti-shield-lock" style="font-size:13px;color:var(--green)"></i>
+        Cifrado 256-bit · Solo lectura · No almacenamos tu información
+      </div>
+    </div>
+
+    <div class="file-preview" id="file-preview">
+      <i class="ti ti-file-type-pdf"></i>
+      <div>
+        <div class="file-name" id="file-name">carpeta_tributaria.pdf</div>
+        <div class="file-size" id="file-size">2.4 MB · Listo para analizar</div>
+      </div>
+      <i class="ti ti-circle-check" style="color:var(--green);font-size:22px;margin-left:auto"></i>
+    </div>
+
+    <div class="or-divider"><span class="or-text">o ingresa los datos manualmente</span></div>
+
+    <button class="manual-toggle" id="manual-toggle-btn" onclick="toggleManual()">
+      <i class="ti ti-keyboard"></i>
+      Ingresar datos manualmente
+    </button>
+
+    <div class="manual-form" id="manual-form">
+      <div class="manual-grid" style="margin-bottom:14px">
+        <div>
+          <label class="input-label">RUT empresa</label>
+          <input class="input-field" type="text" placeholder="12.345.678-9">
+        </div>
+        <div>
+          <label class="input-label">Antigüedad de la empresa</label>
+          <input class="input-field" type="text" placeholder="Ej: 4 años">
+        </div>
+      </div>
+      <div class="manual-grid three">
+        <div>
+          <label class="input-label">Ventas anuales (CLP)</label>
+          <input class="input-field" type="text" placeholder="$180.000.000">
+        </div>
+        <div>
+          <label class="input-label">Número de trabajadores</label>
+          <input class="input-field" type="text" placeholder="Ej: 8">
+        </div>
+        <div>
+          <label class="input-label">Sector económico</label>
+          <input class="input-field" type="text" placeholder="Comercio, servicios…">
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-back" onclick="goStep(1)">
+        <i class="ti ti-arrow-left"></i> Volver
+      </button>
+      <button class="btn-next" onclick="startAnalysis()">
+        Analizar y comparar <i class="ti ti-sparkles"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- CARGANDO -->
+  <div class="panel" id="step-loading" style="text-align:center">
+    <div class="analyzing active">
+      <div class="spinner"></div>
+      <div>
+        <p class="analyzing-text" id="loading-msg">Analizando tu perfil tributario...</p>
+        <p class="analyzing-steps" id="loading-sub">Consultando condiciones en 15 instituciones financieras</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 3 RESULTADOS -->
+  <div class="panel" id="step-3">
+    <div class="top-banner">
+      <i class="ti ti-trophy"></i>
+      <div>
+        <div class="top-banner-text">¡Match completado exitosamente!</div>
+        <div class="top-banner-sub">Basado en tu perfil, encontramos 10 instituciones con alta compatibilidad</div>
+      </div>
+    </div>
+
+    <div class="results-header">
+      <div>
+        <p class="panel-title" style="margin-bottom:4px">Top 10 Bancos — Ranking de match</p>
+        <p class="panel-sub" style="margin-bottom:0">Ordenados por compatibilidad con tu perfil empresarial</p>
+      </div>
+      <div class="results-badge"><i class="ti ti-circle-check"></i> 10 opciones encontradas</div>
+    </div>
+
+    <div class="sort-row">
+      <span class="sort-label">Ordenar por</span>
+      <button class="sort-btn active" onclick="sortBy('score',this)">Score de match</button>
+      <button class="sort-btn" onclick="sortBy('cae',this)">CAE más baja</button>
+      <button class="sort-btn" onclick="sortBy('cuota',this)">Cuota menor</button>
+      <button class="sort-btn" onclick="sortBy('monto',this)">Monto máximo</button>
+    </div>
+
+    <div id="results-list"></div>
+
+    <div class="disclaimer">
+      Las tasas y montos son estimaciones referenciales basadas en condiciones de mercado vigentes.<br>
+      La aprobación final depende de la evaluación individual de cada institución financiera.<br>
+      FinanciaPyme Hub no es intermediario financiero regulado por la CMF.
+    </div>
+  </div>
+</div>
+
+<script>
+var currentUnit = 'clp';
+var currentPlazo = 36;
+var currentAmount = 15000000;
+var UF_VALUE = 37200;
+
+var banks = [
+  { name: 'BancoEstado', score: 95, cae: 0.89, monto: 80000000, badges: ['badge-green|La tasa más baja','badge-blue|Incluye FOGAPE','badge-gray|Banca pública'], color: '#0033A0', initials: 'BE' },
+  { name: 'Banco de Chile', score: 91, cae: 0.97, monto: 120000000, badges: ['badge-amber|Aprobación rápida','badge-blue|Incluye FOGAPE'], color: '#E30613', initials: 'BC' },
+  { name: 'Santander Chile', score: 88, cae: 1.02, monto: 100000000, badges: ['badge-amber|Aprobación rápida','badge-gray|Línea de crédito'], color: '#EC0000', initials: 'SC' },
+  { name: 'BCI', score: 85, cae: 1.05, monto: 90000000, badges: ['badge-green|Para MiPyMEs','badge-blue|Incluye FOGAPE'], color: '#003DA5', initials: 'BCI' },
+  { name: 'Scotiabank Chile', score: 82, cae: 1.08, monto: 75000000, badges: ['badge-gray|Monto flexible'], color: '#E31837', initials: 'SB' },
+  { name: 'Itaú Chile', score: 79, cae: 1.12, monto: 85000000, badges: ['badge-amber|Ejecutivo dedicado'], color: '#EC7000', initials: 'IB' },
+  { name: 'Banco Security', score: 76, cae: 1.15, monto: 60000000, badges: ['badge-green|Tasa fija','badge-gray|Sin comisión apertura'], color: '#004A97', initials: 'BS' },
+  { name: 'BICE', score: 72, cae: 1.19, monto: 70000000, badges: ['badge-gray|Empresa mediana'], color: '#00529B', initials: 'BI' },
+  { name: 'Coopeuch', score: 68, cae: 1.22, monto: 30000000, badges: ['badge-green|Cooperativa','badge-green|La tasa más baja'], color: '#009345', initials: 'CO' },
+  { name: 'Banco Ripley', score: 63, cae: 1.31, monto: 25000000, badges: ['badge-amber|Aprobación rápida','badge-gray|Requisitos mínimos'], color: '#7B1FA2', initials: 'BR' }
+];
+
+function calcCuota(monto, tasa, plazo) {
+  var r = tasa / 100;
+  return monto * r * Math.pow(1+r, plazo) / (Math.pow(1+r, plazo) - 1);
+}
+
+function fmtCLP(n) {
+  return '$' + Math.round(n).toLocaleString('es-CL');
+}
+
+function updateAmount(val) {
+  var v = parseInt(val);
+  var min = 5000000, max = 500000000;
+  currentAmount = min + (max - min) * (v - 1) / 99;
+  document.getElementById('amount-display').textContent = currentUnit === 'clp'
+    ? fmtCLP(currentAmount)
+    : (currentAmount / UF_VALUE).toFixed(1) + ' UF';
+}
+
+function setUnit(u) {
+  currentUnit = u;
+  document.getElementById('btn-clp').classList.toggle('active', u === 'clp');
+  document.getElementById('btn-uf').classList.toggle('active', u === 'uf');
+  document.getElementById('slider-min').textContent = u === 'clp' ? '$5.000.000' : '134 UF';
+  document.getElementById('slider-max').textContent = u === 'clp' ? '$500.000.000' : '13.440 UF';
+  updateAmount(document.getElementById('amount-slider').value);
+}
+
+function setPlazo(btn, val) {
+  document.querySelectorAll('.plazo-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  currentPlazo = val;
+}
+
+function setDestino(card) {
+  document.querySelectorAll('.destino-card').forEach(function(c) { c.classList.remove('active'); });
+  card.classList.add('active');
+}
+
+function goStep(n) {
+  document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.step-pill').forEach(function(p, i) {
+    p.classList.remove('active', 'done');
+    if (i + 1 < n) p.classList.add('done');
+    if (i + 1 === n) p.classList.add('active');
+  });
+  if (n === 3) {
+    document.getElementById('pill-3').classList.add('active');
+    document.getElementById('step-3').classList.add('active');
+    renderResults(banks);
+  } else {
+    document.getElementById('step-' + n).classList.add('active');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startAnalysis() {
+  document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('step-loading').classList.add('active');
+  var msgs = [
+    ['Analizando tu perfil tributario...', 'Consultando condiciones en 15 instituciones financieras'],
+    ['Calculando score de compatibilidad...', 'Comparando tasas, garantías y plazos disponibles'],
+    ['Verificando elegibilidad FOGAPE...', 'Cruzando datos con el Registro de MiPyMEs'],
+    ['Ordenando resultados por match...', '¡Casi listo! Preparando tu ranking personalizado']
+  ];
+  var i = 0;
+  var iv = setInterval(function() {
+    if (i < msgs.length) {
+      document.getElementById('loading-msg').textContent = msgs[i][0];
+      document.getElementById('loading-sub').textContent = msgs[i][1];
+      i++;
+    } else {
+      clearInterval(iv);
+      setTimeout(function() { goStep(3); }, 500);
+    }
+  }, 750);
+}
+
+function makeScoreRing(score) {
+  var r = 22, circ = 2 * Math.PI * r;
+  var dash = (circ * score / 100).toFixed(1);
+  var gap = (circ - dash).toFixed(1);
+  var color = score >= 85 ? '#059669' : score >= 70 ? '#D97706' : '#475569';
+  return '<div class="score-ring">'
+    + '<svg viewBox="0 0 54 54">'
+    + '<circle cx="27" cy="27" r="' + r + '" fill="none" stroke="#F1F5F9" stroke-width="4"/>'
+    + '<circle cx="27" cy="27" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="4" stroke-dasharray="' + dash + ' ' + gap + '" stroke-linecap="round" transform="rotate(-90 27 27)"/>'
+    + '</svg>'
+    + '<div class="score-text"><span class="score-pct">' + score + '%</span><span class="score-label">match</span></div>'
+    + '</div>';
+}
+
+function renderResults(data) {
+  var list = document.getElementById('results-list');
+  list.innerHTML = '';
+  data.forEach(function(bank, idx) {
+    var cuota = calcCuota(currentAmount, bank.cae, currentPlazo);
+    var rankClass = idx < 3 ? ' top3' : '';
+    var cardClass = idx === 0 ? ' top-match' : '';
+    var badgesHtml = bank.badges.map(function(b) {
+      var p = b.split('|');
+      return '<span class="badge ' + p[0] + '">' + p[1] + '</span>';
+    }).join('');
+    var card = document.createElement('div');
+    card.className = 'bank-card' + cardClass;
+    card.innerHTML =
+      '<span class="bank-rank' + rankClass + '">' + (idx + 1) + '</span>'
+      + '<div class="bank-logo" style="background:' + bank.color + '20;color:' + bank.color + '">' + bank.initials + '</div>'
+      + '<div class="bank-info">'
+        + '<div class="bank-name">' + bank.name + '</div>'
+        + '<div class="bank-badges">' + badgesHtml + '</div>'
+      + '</div>'
+      + '<div class="bank-metrics">'
+        + '<div class="metric-item"><div class="metric-val">' + bank.cae.toFixed(2) + '%</div><div class="metric-lbl">Tasa mensual</div></div>'
+        + '<div class="metric-item"><div class="metric-val">' + fmtCLP(bank.monto) + '</div><div class="metric-lbl">Máx. preaprobado</div></div>'
+        + '<div class="metric-item"><div class="metric-val">' + fmtCLP(cuota) + '</div><div class="metric-lbl">Cuota estimada</div></div>'
+      + '</div>'
+      + makeScoreRing(bank.score)
+      + '<button class="cta-btn" onclick="alert(\'Conectando con ' + bank.name + '...\\nEn producción esto redirige al formulario de postulación.\')">Conectar y Postular</button>';
+    list.appendChild(card);
+  });
+}
+
+function sortBy(key, btn) {
+  document.querySelectorAll('.sort-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  var sorted = banks.slice().sort(function(a, b) {
+    if (key === 'score') return b.score - a.score;
+    if (key === 'cae') return a.cae - b.cae;
+    if (key === 'monto') return b.monto - a.monto;
+    if (key === 'cuota') return calcCuota(currentAmount, a.cae, currentPlazo) - calcCuota(currentAmount, b.cae, currentPlazo);
+    return 0;
+  });
+  renderResults(sorted);
+}
+
+function triggerFileInput() { document.getElementById('file-input').click(); }
+
+function dragOver(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.add('drag-over');
+}
+function dragLeave() {
+  document.getElementById('drop-zone').classList.remove('drag-over');
+}
+function dropFile(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  var f = e.dataTransfer.files[0];
+  if (f) showFile(f);
+}
+function handleFile(input) {
+  if (input.files[0]) showFile(input.files[0]);
+}
+function showFile(f) {
+  document.getElementById('file-name').textContent = f.name;
+  document.getElementById('file-size').textContent = (f.size / 1024 / 1024).toFixed(1) + ' MB · Listo para analizar';
+  document.getElementById('file-preview').classList.add('show');
+}
+function toggleManual() {
+  var form = document.getElementById('manual-form');
+  form.classList.toggle('show');
+  var open = form.classList.contains('show');
+  document.getElementById('manual-toggle-btn').innerHTML = open
+    ? '<i class="ti ti-chevron-up"></i> Ocultar formulario manual'
+    : '<i class="ti ti-keyboard"></i> Ingresar datos manualmente';
+}
+
+updateAmount(30);
+</script>
+</body>
+</html>
